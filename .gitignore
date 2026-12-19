@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+.pytest_cache/
+.venv/
+.venv-*/
+.env
+.env.*
+!.env.example
+/frontend/dist/
+/backend/native/build/
+/backend/parallellab.db*
