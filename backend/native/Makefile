@@ -21,10 +21,7 @@ $(addprefix $(OUT)/,$(SHARED)): $(OUT)/%: $(SRC)/%.c $(SRC)/common.h | $(OUT)
 $(addprefix $(OUT)/,$(MPI)): $(OUT)/%: $(SRC)/%.c $(SRC)/common.h | $(OUT)
 	$(MPICC) -O2 -Wall -o $@ $< $(LDLIBS)
 
-cuda: | $(OUT)
-	nvcc -O2 -o $(OUT)/vector_add $(SRC)/vector_add.cu
-
 clean:
 	rm -rf $(OUT)
 
-.PHONY: all clean cuda
+.PHONY: all clean

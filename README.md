@@ -1,6 +1,6 @@
 # ParallelLab: Online Parallel Algorithm Simulator
 
-ParallelLab is a web platform for learning, visualizing and experimenting with parallel and distributed algorithms. It implements the scope document *Online Parallel Algorithm Simulator*: 16 core modules plus the optional GPU/CUDA extension. Each module has two modes:
+ParallelLab is a web platform for learning, visualizing and experimenting with parallel and distributed algorithms. It implements the scope document *Online Parallel Algorithm Simulator*: 16 core modules. Each module has two modes:
 
 * **Simulation Mode** runs in the browser. It animates each step of the algorithm: thread states, task allocation, message flow, buffer contents and synchronization events.
 * **Actual Execution Mode** runs on the server. The FastAPI backend compiles and runs a predefined C program (Pthreads, OpenMP or Open MPI) with validated parameters and a timeout. It returns the program's output, the measured runtime and a correctness check. Speedup and efficiency are calculated from measured times.
@@ -31,7 +31,6 @@ Browser ──► React (Vite) ──► FastAPI ──► gcc / mpicc ──►
 | 14 | Load Balancing and Scheduling | static vs dynamic Gantt, idle time, imbalance | `loadbal` |
 | 15 | Parallel Matrix Multiplication | row / cyclic / column / 2-D block ownership | `matmul` (seq / pthreads / openmp), `mpi_matmul` + benchmark |
 | 16 | Performance Analysis | Amdahl's law with overhead | benchmark of any experiment + history |
-| 17 | GPU / CUDA (optional) | grid / block / thread indexing | `vector_add.cu` (only if `nvcc` and an NVIDIA GPU are present) |
 
 ## Running it
 
@@ -70,7 +69,7 @@ mpirun -np 4 ./build/mpi_ring 3
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/api/health` | toolchain detection (gcc, Open MPI, nvcc), CPU info |
+| GET | `/api/health` | toolchain detection (gcc, Open MPI), CPU info |
 | GET | `/api/programs` | whitelisted programs, variants and parameter ranges |
 | POST | `/api/run` | `{program, variant, params}` → output, `time_ms`, correctness |
 | POST | `/api/benchmark` | baseline vs parallel over several worker counts → speedup, efficiency |
@@ -95,7 +94,7 @@ backend/
   app/catalog.py     whitelist and input validation
   app/runner.py      compile-on-demand, timeouts, result parsing
   app/db.py          SQLite history
-  native/src/*.c     Pthreads / OpenMP / MPI programs (+ vector_add.cu)
+  native/src/*.c     Pthreads / OpenMP / MPI programs
   native/Makefile, selftest.sh
   tests/             pytest API tests
 frontend/
@@ -106,4 +105,4 @@ docs/                test cases
 ```
 
 ## Limitations (scope section 10)
-MPI runs as several processes on one machine (`--oversubscribe`). It does not run across a cluster of physical computers. CUDA is optional and needs NVIDIA hardware. Arbitrary user code is not supported.
+MPI runs as several processes on one machine (`--oversubscribe`). It does not run across a cluster of physical computers. Arbitrary user code is not supported.

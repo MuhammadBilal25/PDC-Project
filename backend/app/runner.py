@@ -40,11 +40,10 @@ def toolchain(refresh: bool = False) -> dict:
     global _toolchain_cache
     if _toolchain_cache is not None and not refresh:
         return _toolchain_cache
-    tools = {name: shutil.which(name) for name in ("gcc", "mpicc", "mpirun", "nvcc")}
+    tools = {name: shutil.which(name) for name in ("gcc", "mpicc", "mpirun")}
     info = {
         "gcc": _first_line(["gcc", "--version"]) if tools["gcc"] else None,
         "mpi": _first_line(["mpirun", "--version"]) if tools["mpirun"] and tools["mpicc"] else None,
-        "nvcc": _first_line(["nvcc", "--version"]) if tools["nvcc"] else None,
     }
     info["openmp"] = bool(info["gcc"])
     info["platform"] = f"{platform.system()} {platform.release()} ({platform.machine()})"
@@ -60,8 +59,6 @@ def available(kind: str) -> tuple[bool, str]:
         return False, "gcc with OpenMP/Pthreads is not installed on the backend. Run the backend on Linux or WSL (see README)."
     if kind == "mpi" and not tc["mpi"]:
         return False, "Open MPI (mpicc/mpirun) is not installed on the backend. Run the backend on Linux or WSL (see README)."
-    if kind == "cuda" and not tc["nvcc"]:
-        return False, "CUDA is an optional extension: nvcc and an NVIDIA GPU were not found on the backend."
     return True, ""
 
 
@@ -80,8 +77,6 @@ def ensure_binary(program: str) -> Path:
         BUILD.mkdir(parents=True, exist_ok=True)
         if spec["kind"] == "mpi":
             cmd = ["mpicc", "-O2", "-o", str(exe), str(src), "-lm"]
-        elif spec["kind"] == "cuda":
-            cmd = ["nvcc", "-O2", "-o", str(exe), str(src)]
         else:
             cmd = ["gcc", "-O2", "-fopenmp", "-pthread", "-o", str(exe), str(src), "-lm"]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)

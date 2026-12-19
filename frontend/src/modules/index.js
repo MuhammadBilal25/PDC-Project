@@ -1,12 +1,12 @@
 import { PthreadsModule, SeqVsParModule, ThreadsProcessesModule } from './basics'
 import { MPIModule, P2PModule, CollectiveModule, RingModule, DeadlockModule } from './mpi'
 import { OpenMPModule } from './openmp'
-import { CudaModule, PerformanceModule } from './performance'
+import { PerformanceModule } from './performance'
 import { LoadBalanceModule, MatMulModule } from './scheduling'
 import { SortingModule } from './sorting'
 import { ProdConsModule, RaceModule, SyncModule } from './sync'
 
-// The 16 core modules from the scope document (section 5.1) plus the optional GPU extension (5.2).
+// The 16 core modules from the scope document (section 5.1).
 export const MODULES = [
   { id: 'seq-vs-par', num: 1, group: 'Foundations', title: 'Sequential vs. Parallel Execution', summary: 'Task decomposition, work distribution and result collection.', component: SeqVsParModule, tech: ['Pthreads'] },
   { id: 'threads-processes', num: 2, group: 'Foundations', title: 'Threads and Processes', summary: 'Worker identity, shared-memory vs distributed-memory execution.', component: ThreadsProcessesModule, tech: ['Pthreads', 'MPI'] },
@@ -24,7 +24,6 @@ export const MODULES = [
   { id: 'load-balancing', num: 14, group: 'Algorithms', title: 'Load Balancing and Scheduling', summary: 'Static vs dynamic assignment, idle time and imbalance.', component: LoadBalanceModule, tech: ['Pthreads'] },
   { id: 'matmul', num: 15, group: 'Algorithms', title: 'Parallel Matrix Multiplication', summary: 'Row/block work distribution with Pthreads, OpenMP and MPI.', component: MatMulModule, tech: ['Pthreads', 'OpenMP', 'Open MPI'] },
   { id: 'performance', num: 16, group: 'Analysis', title: 'Performance Analysis', summary: 'Runtime, speedup, efficiency, overhead and correctness.', component: PerformanceModule, tech: ['All'] },
-  { id: 'cuda', num: 17, group: 'Optional extension', title: 'GPU and CUDA Processing', summary: 'Grid/block/thread organisation for vector addition (optional).', component: CudaModule, tech: ['CUDA'], optional: true },
 ]
 
-export const GROUPS = ['Foundations', 'Algorithms', 'Synchronization', 'Shared memory', 'Distributed memory', 'Analysis', 'Optional extension']
+export const GROUPS = ['Foundations', 'Algorithms', 'Synchronization', 'Shared memory', 'Distributed memory', 'Analysis']

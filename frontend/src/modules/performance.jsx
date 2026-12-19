@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { LineChart } from '../components/Charts'
-import { BenchmarkPanel, ExecutionPanel } from '../components/Execution'
+import { BenchmarkPanel } from '../components/Execution'
 import ModulePage from '../components/ModulePage'
-import { Controls, Narration, usePlayer } from '../components/Player'
 import { Callout, NumberInput, Stat } from '../components/ui'
 import { amdahl, color } from '../sim'
 
@@ -107,59 +106,3 @@ export function History() {
     </div>
   )
 }
-
-/* ---------------- Optional: GPU / CUDA ---------------- */
-
-export function cudaFrames(n, tpb) {
-  const blocksN = Math.ceil(n / tpb)
-  const fr = [
-    { b: -1, msg: `Kernel launch add<<<${blocksN}, ${tpb}>>>: a grid of ${blocksN} block(s), each with ${tpb} threads = ${blocksN * tpb} GPU threads for ${n} elements.`, event: 'cudaMemcpy host → device (a, b)' },
-  ]
-  for (let b = 0; b < blocksN; b++) {
-    const lo = b * tpb
-    fr.push({ b, msg: `Block ${b} is scheduled on a streaming multiprocessor. Thread t computes i = blockIdx.x × blockDim.x + threadIdx.x = ${b}×${tpb} + t, i.e. elements ${lo}…${Math.min(n, lo + tpb) - 1}.` + (lo + tpb > n ? ` ${lo + tpb - n} thread(s) fail the guard i < n and do nothing.` : ''), event: `block ${b}: c[${lo}..${Math.min(n, lo + tpb) - 1}] = a + b` })
-  }
-  fr.push({ b: blocksN, msg: 'All blocks finished. The result is copied back to the host and checked.', event: 'cudaMemcpy device → host (c)', level: 'ok' })
-  return { fr, blocksN }
-}
-
-export function CudaModule({ mod }) {
-  const [n, setN] = useState(20)
-  const [tpb, setTpb] = useState(8)
-  const { fr, blocksN } = useMemo(() => cudaFrames(n, tpb), [n, tpb])
-  const pl = usePlayer(fr, [n, tpb])
-  const f = pl.frame
-  const sim = (
-    <>
-      <div className="form-row">
-        <NumberInput label="Vector length n" min={1} max={64} value={n} onChange={setN} />
-        <NumberInput label="Threads per block" min={1} max={32} value={tpb} onChange={setTpb} />
-      </div>
-      <Controls player={pl} />
-      <div className="cuda-grid">
-        {Array.from({ length: blocksN }, (_, b) => (
-          <div key={b} className={'cuda-block ' + (f.b === b ? 'active' : f.b > b ? 'done' : '')} style={{ '--c': color(b) }}>
-            <div className="small">blockIdx.x = {b}</div>
-            <div className="cuda-threads">
-              {Array.from({ length: tpb }, (_, t) => {
-                const i = b * tpb + t
-                return <div key={t} className={'cuda-thread ' + (i >= n ? 'idle' : '')} title={`threadIdx.x=${t}, i=${i}`}>{i < n ? i : '×'}</div>
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="stats"><Stat label="Blocks" value={blocksN} /><Stat label="Threads launched" value={blocksN * tpb} /><Stat label="Idle threads" value={blocksN * tpb - n} /></div>
-      <Narration frames={fr} i={pl.i} />
-    </>
-  )
-  return (
-    <ModulePage mod={mod}
-      intro={<p>GPUs run thousands of lightweight threads. A CUDA <b>kernel</b> is launched over a <b>grid</b> of <b>blocks</b>; each block has up to 1024 threads. Every thread computes its global index from <code>blockIdx</code>, <code>blockDim</code> and <code>threadIdx</code> and processes one element. <i>This is an optional extension: real execution needs an NVIDIA GPU and the CUDA toolkit on the backend.</i></p>}
-      concepts={[['Grid', 'All blocks of one kernel launch.'], ['Block', 'Group of threads sharing fast on-chip memory.'], ['Global index', 'i = blockIdx.x · blockDim.x + threadIdx.x'], ['Guard', 'if (i < n) — the last block may be partly idle.']]}
-      simulation={sim}
-      execution={<ExecutionPanel program="vector_add" />}
-    />
-  )
-}
-

@@ -54,7 +54,7 @@ def environment(workers=None) -> dict:
 def health():
     tc = toolchain(refresh=True)
     return {"status": "ok", "toolchain": tc,
-            "execution": {k: available(k)[0] for k in ("native", "mpi", "cuda")}}
+            "execution": {k: available(k)[0] for k in ("native", "mpi")}}
 
 
 @app.get("/api/programs")

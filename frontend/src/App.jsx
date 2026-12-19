@@ -34,7 +34,7 @@ function BackendStatus({ compact }) {
   return (
     <div className="status-card">
       <div><b>Backend online</b> <span className="muted small">{health.toolchain.platform} · {health.toolchain.cpu_count} logical CPUs</span></div>
-      <div className="pills">{item(ex.native, 'C / Pthreads / OpenMP')}{item(ex.mpi, 'Open MPI')}{item(ex.cuda, 'CUDA (optional)')}</div>
+      <div className="pills">{item(ex.native, 'C / Pthreads / OpenMP')}{item(ex.mpi, 'Open MPI')}</div>
       {(!ex.native || !ex.mpi) && <p className="small muted">Missing toolchains: run the backend on Linux or WSL to enable Actual Execution Mode (see README).</p>}
     </div>
   )
@@ -97,7 +97,7 @@ function Dashboard() {
           <h2 className="group-title">{g}</h2>
           <div className="module-grid">
             {MODULES.filter((m) => m.group === g).map((m) => (
-              <a key={m.id} href={`#/m/${m.id}`} className={'module-card ' + (m.optional ? 'optional' : '')}>
+              <a key={m.id} href={`#/m/${m.id}`} className="module-card">
                 <span className="num">{m.num}</span>
                 <h3>{m.title}</h3>
                 <p>{m.summary}</p>

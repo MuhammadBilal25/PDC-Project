@@ -108,13 +108,6 @@ PROGRAMS: dict[str, dict] = {
         "params": [P("workers", "MPI ranks (-np)", 1, 8, 4), P("n", "Matrix size n x n", 2, 1000, 300)],
         "argv": ["{n}"],
     },
-    "vector_add": {
-        "title": "CUDA vector addition (optional)",
-        "source": "vector_add.cu", "kind": "cuda", "tech": "CUDA",
-        "variants": ["gpu"],
-        "params": [P("n", "Elements", 1, 50_000_000, 1_048_576), P("tpb", "Threads per block", 32, 1024, 256)],
-        "argv": ["{n}", "{tpb}"],
-    },
 }
 
 
