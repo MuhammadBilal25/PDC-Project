@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amdahl, blocks, randomArray, schedule } from './sim'
+import { amdahl, blocks, chipGeometry, raceTrace, randomArray, ringToken, schedule } from './sim'
 import { sortFrames } from './modules/sorting'
 import { raceFrames, pcFrames, semFrames } from './modules/sync'
 import { collFrames, ringFrames, deadlockFrames, p2pFrames } from './modules/mpi'
@@ -27,6 +27,25 @@ describe('helpers', () => {
   it('amdahl speedup', () => {
     expect(amdahl(0, 8)).toBeCloseTo(8)
     expect(amdahl(0.5, 1e9)).toBeCloseTo(2, 3)
+  })
+  it('race trace loses exactly one update unsafe and none with a mutex', () => {
+    const u = raceTrace('unsafe')
+    expect(u.at(-1).counter).toBe(3)
+    expect(u.filter((o) => o.lost)).toHaveLength(1)
+    const m = raceTrace('mutex')
+    expect(m.at(-1).counter).toBe(4)
+    expect(m.some((o) => o.lost)).toBe(false)
+  })
+  it('ring token matches the real mpi_ring run (4 ranks, 3 laps = 18)', () => {
+    expect(ringToken(4)).toBe(6)
+    expect(ringToken(12)).toBe(18)
+  })
+  it('chip geometry draws 8 cores, raising only the busy ones', () => {
+    const pal = ['#a', '#b', '#c']
+    const { faces, labels } = chipGeometry([10, 5], 10, pal)
+    expect(faces).toHaveLength(3 + 8 * 3)
+    expect(labels).toHaveLength(8)
+    expect(labels.filter((l) => l.fill === '#120f2e')).toHaveLength(2)
   })
 })
 

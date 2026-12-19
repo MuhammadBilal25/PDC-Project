@@ -26,19 +26,24 @@ export function usePlayer(frames, deps = []) {
   }
 }
 
+const Ico = ({ d, fill }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'}
+    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+)
+
 export function Controls({ player }) {
   const { i, n, playing, speed } = player
   return (
     <div className="controls">
-      <button className="btn icon" onClick={player.reset} title="Reset">⏮</button>
-      <button className="btn icon" onClick={() => player.step(-1)} title="Previous step">◀</button>
+      <button className="btn icon" onClick={player.reset} aria-label="Back to start" title="Back to start"><Ico d="M6 5v14M18 6l-8 6 8 6z" /></button>
+      <button className="btn icon" onClick={() => player.step(-1)} disabled={i === 0} aria-label="Previous step" title="Previous step"><Ico d="M15 6l-6 6 6 6" /></button>
       {playing
-        ? <button className="btn primary" onClick={player.pause}>Pause</button>
-        : <button className="btn primary" onClick={player.play}>{i >= n - 1 ? 'Replay' : 'Play'}</button>}
-      <button className="btn icon" onClick={() => player.step(1)} title="Next step">▶</button>
+        ? <button className="btn primary" onClick={player.pause} style={{ minWidth: 96 }}><Ico d="M8 5v14M16 5v14" />Pause</button>
+        : <button className="btn primary" onClick={player.play} style={{ minWidth: 96 }}><Ico fill d="M7 4.5v15l12.5-7.5z" />{i >= n - 1 ? 'Replay' : 'Play'}</button>}
+      <button className="btn icon" onClick={() => player.step(1)} disabled={i >= n - 1} aria-label="Next step" title="Next step"><Ico d="M9 6l6 6-6 6" /></button>
       <input type="range" min={0} max={Math.max(0, n - 1)} value={i} onChange={(e) => player.seek(+e.target.value)} aria-label="Step" />
-      <span className="muted mono">{i + 1}/{n}</span>
-      <select value={speed} onChange={(e) => player.setSpeed(+e.target.value)} aria-label="Speed">
+      <span className="step">{i + 1} / {n}</span>
+      <select value={speed} onChange={(e) => player.setSpeed(+e.target.value)} aria-label="Speed" className="input">
         {[0.5, 1, 2, 4, 8].map((s) => <option key={s} value={s}>{s}×</option>)}
       </select>
     </div>

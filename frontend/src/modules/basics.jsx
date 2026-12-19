@@ -53,7 +53,7 @@ export function SeqVsParModule({ mod }) {
       <Controls player={pl} />
       <div className="tasks">
         {costs.map((c, t) => (
-          <div key={t} className="task-chip" style={{ '--c': f.phase === 'problem' ? '#94a3b8' : f.phase === 'decompose' ? '#64748b' : color(owner(t)) }}>
+          <div key={t} className="task-chip" style={{ '--c': f.phase === 'problem' ? 'var(--neutral)' : f.phase === 'decompose' ? 'var(--neutral)' : color(owner(t)) }}>
             <small>t{t}</small>{c}
           </div>
         ))}
@@ -61,10 +61,10 @@ export function SeqVsParModule({ mod }) {
       {f.phase !== 'problem' && f.phase !== 'decompose' && (
         <>
           <h4>Sequential (1 worker)</h4>
-          <Gantt rows={['CPU 0']} segments={seqSegs.map((s) => ({ ...s, color: '#94a3b8' }))} total={Math.max(seqT, parT)} cursor={f.t} />
+          <Gantt rows={['CPU 0']} segments={seqSegs.map((s) => ({ ...s, color: 'var(--neutral)' }))} total={Math.max(seqT, parT)} cursor={f.t} />
           <h4>Parallel ({p} workers)</h4>
           <Gantt rows={Array.from({ length: p }, (_, w) => `Worker ${w}`)} total={Math.max(seqT, parT)} cursor={f.t}
-            segments={[...par.segments.map((s) => ({ ...s, label: `t${s.task}` })), ...(overhead ? Array.from({ length: p }, (_, w) => ({ worker: w, start: par.makespan, end: par.makespan + overhead, kind: 'overhead', color: '#e2e8f0', label: 'join' })) : [])]} />
+            segments={[...par.segments.map((s) => ({ ...s, label: `t${s.task}` })), ...(overhead ? Array.from({ length: p }, (_, w) => ({ worker: w, start: par.makespan, end: par.makespan + overhead, kind: 'overhead', color: 'var(--surface2)', label: 'join' })) : [])]} />
         </>
       )}
       <div className="stats">

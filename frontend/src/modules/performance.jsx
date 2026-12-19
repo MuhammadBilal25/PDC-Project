@@ -33,13 +33,13 @@ export function PerformanceModule({ mod }) {
       <div className="grid2">
         <div className="card flat"><h4>Speedup vs workers</h4>
           <LineChart labels={ps} xTitle="Workers (p)" yTitle="Speedup" datasets={[
-            { label: 'Linear (ideal)', data: ps, color: '#cbd5e1', borderDash: [4, 4], pointRadius: 0 },
-            { label: "Amdahl's law", data: ideal, color: '#0891b2', pointRadius: 0 },
-            { label: 'Amdahl + overhead', data: sp, color: '#4f46e5', pointRadius: 0 },
+            { label: 'Linear (ideal)', data: ps, color: 'faint', borderDash: [4, 4], pointRadius: 0 },
+            { label: "Amdahl's law", data: ideal, color: 'c1', pointRadius: 0 },
+            { label: 'Amdahl + overhead', data: sp, color: 'accent', pointRadius: 0 },
           ]} /></div>
         <div className="card flat"><h4>Efficiency vs workers</h4>
           <LineChart labels={ps} xTitle="Workers (p)" yTitle="Efficiency %" datasets={[
-            { label: 'Efficiency %', data: sp.map((v, i) => +((v / (i + 1)) * 100).toFixed(1)), color: '#16a34a', pointRadius: 0, fill: true, backgroundColor: 'rgba(22,163,74,.08)' },
+            { label: 'Efficiency %', data: sp.map((v, i) => +((v / (i + 1)) * 100).toFixed(1)), color: 'ok', pointRadius: 0 },
           ]} /></div>
       </div>
       <Callout title="Why more workers is not always faster:">the serial part does not shrink (Amdahl's law), while overheads — creating threads, synchronization, communication, memory bandwidth contention, false sharing — grow with the number of workers. Beyond the best point the curve turns down. Also, using more threads than CPU cores only adds context switching.</Callout>

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { BarChart } from '../components/Charts'
+import ChipView from '../components/ChipView'
 import { BenchmarkPanel, ExecutionPanel } from '../components/Execution'
 import ModulePage from '../components/ModulePage'
 import { Controls, Narration, usePlayer } from '../components/Player'
-import { Code, Gantt, NumberInput, Select, Stat } from '../components/ui'
+import { Code, Gantt, NumberInput, Segmented, Select, Stat } from '../components/ui'
 import { blocks, color, rng, schedule } from '../sim'
 
 /* ---------------- Module 14: Load balancing ---------------- */
@@ -34,6 +35,7 @@ export function LoadBalanceModule({ mod }) {
   const [p, setP] = useState(4)
   const [pattern, setPattern] = useState('heavy-first')
   const [chunk, setChunk] = useState(1)
+  const [chipPolicy, setChipPolicy] = useState('static')
   const costs = useMemo(() => makeCosts(n, pattern), [n, pattern])
   const st = useMemo(() => schedule(costs, p, 'static'), [costs, p])
   const dy = useMemo(() => schedule(costs, p, 'dynamic', chunk), [costs, p, chunk])
@@ -63,8 +65,26 @@ export function LoadBalanceModule({ mod }) {
         <Select label="Task cost pattern" value={pattern} onChange={setPattern} options={[['heavy-first', 'Heavy tasks first'], ['increasing', 'Increasing'], ['random', 'Random'], ['uniform', 'Uniform']]} />
         <NumberInput label="Dynamic chunk" min={1} max={8} value={chunk} onChange={setChunk} />
       </div>
+      <div className="row" style={{ marginBottom: 16, alignItems: 'stretch' }}>
+        <div style={{ flex: '1.3 1 440px' }}>
+          <ChipView busy={(chipPolicy === 'static' ? st : dy).finish} scale={T} tone={chipPolicy}
+            note={p < 8 ? `${p} worker${p > 1 ? 's' : ''} · ${8 - p} cores idle` : '8 workers'} />
+        </div>
+        <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Segmented value={chipPolicy} onChange={setChipPolicy} options={[['static', 'Static blocks'], ['dynamic', 'Dynamic queue']]} label="Scheduling" />
+          <p className="soft" style={{ margin: 0 }}>
+            {chipPolicy === 'static'
+              ? 'Each worker gets a fixed block of tasks before the run starts. With uneven costs one core towers over the rest while the others sit idle.'
+              : 'An idle worker takes the next task from a shared queue, so the towers even out and every core finishes at about the same time.'}
+          </p>
+          <div className="stats" style={{ margin: 0 }}>
+            <Stat label="Completion time" value={(chipPolicy === 'static' ? ms : md).makespan} />
+            <Stat label="Load imbalance" value={`${(chipPolicy === 'static' ? ms : md).imbalance.toFixed(1)}%`} tone={(chipPolicy === 'static' ? ms : md).imbalance > 20 ? 'bad' : 'ok'} />
+          </div>
+        </div>
+      </div>
       <Controls player={pl} />
-      <div className="tasks">{costs.map((c, t) => <div key={t} className="task-chip" style={{ '--c': '#64748b', height: 18 + c * 5 }}><small>{t}</small>{c}</div>)}</div>
+      <div className="tasks">{costs.map((c, t) => <div key={t} className="task-chip" style={{ '--c': 'var(--neutral)', height: 18 + c * 5 }}><small>{t}</small>{c}</div>)}</div>
       <h4>Static assignment (contiguous blocks decided up front)</h4>
       <Gantt rows={rows} total={T} cursor={pl.frame.t} segments={st.segments.map((s) => ({ ...s, label: s.task }))} />
       <h4>Dynamic assignment (work queue, chunk {chunk})</h4>
@@ -81,8 +101,8 @@ export function LoadBalanceModule({ mod }) {
           </tbody>
         </table>
         <BarChart height={220} labels={rows} yTitle="time units" datasets={[
-          { label: 'Static busy', data: st.finish, color: '#94a3b8' },
-          { label: 'Dynamic busy', data: dy.finish, color: '#4f46e5' },
+          { label: 'Static busy', data: st.finish, color: 'muted' },
+          { label: 'Dynamic busy', data: dy.finish, color: 'accent' },
         ]} />
       </div>
       <Narration frames={frames} i={pl.i} />

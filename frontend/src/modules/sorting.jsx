@@ -110,7 +110,7 @@ export function SortingModule({ mod }) {
       <div className="phase-strip">{['Input', 'Split', 'Local sort', 'Merge', 'Done'].map((ph) => <span key={ph} className={f.phase === ph ? 'on' : ''}>{ph}</span>)}</div>
       <div className="bars">
         {f.arr.map((v, k) => (
-          <div key={k} className="bar" style={{ height: `${(v / max) * 100}%`, '--c': f.done ? '#16a34a' : f.phase === 'Input' ? '#94a3b8' : color(f.group[k]) }} title={v}>
+          <div key={k} className="bar" style={{ height: `${(v / max) * 100}%`, '--c': f.done ? 'var(--ok)' : f.phase === 'Input' ? 'var(--neutral)' : color(f.group[k]) }} title={v}>
             {n <= 32 && <span>{v}</span>}
           </div>
         ))}

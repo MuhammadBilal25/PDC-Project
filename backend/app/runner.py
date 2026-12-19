@@ -40,10 +40,17 @@ def toolchain(refresh: bool = False) -> dict:
     global _toolchain_cache
     if _toolchain_cache is not None and not refresh:
         return _toolchain_cache
-    tools = {name: shutil.which(name) for name in ("gcc", "mpicc", "mpirun")}
+    tools = {name: shutil.which(name) for name in ("gcc", "mpicc", "mpirun", "ompi_info")}
+    mpi = None
+    if tools["mpirun"] and tools["mpicc"]:
+        # Some Open MPI builds (e.g. Ubuntu 26.04) print a help-file error for `mpirun --version`,
+        # so ask ompi_info first and keep mpirun as the fallback.
+        mpi = (_first_line(["ompi_info", "--version"]) if tools["ompi_info"] else None) or _first_line(["mpirun", "--version"])
+        if mpi and set(mpi) <= {"-", " "}:
+            mpi = "Open MPI (version unknown)"
     info = {
         "gcc": _first_line(["gcc", "--version"]) if tools["gcc"] else None,
-        "mpi": _first_line(["mpirun", "--version"]) if tools["mpirun"] and tools["mpicc"] else None,
+        "mpi": mpi,
     }
     info["openmp"] = bool(info["gcc"])
     info["platform"] = f"{platform.system()} {platform.release()} ({platform.machine()})"

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { useBackend } from './backend'
 import { BarChart, LineChart } from './Charts'
+import ChipView from './ChipView'
 import { Callout, NumberInput, Select, Stat } from './ui'
 
 const fmt = (v, d = 2) => (v == null ? '-' : Number(v).toFixed(d))
@@ -21,7 +22,7 @@ export function EnvironmentNote({ env }) {
   if (!env) return null
   return (
     <p className="muted small">
-      Measured on {env.platform}, {env.cpu_count} logical CPUs{env.compiler ? `, ${env.compiler}` : ''}{env.mpi ? `, ${env.mpi}` : ''}.
+      Measured on {env.platform}, {env.cpu_count} logical CPUs{env.compiler ? `, ${env.compiler}` : ''}{env.mpi && /[a-z0-9]/i.test(env.mpi) ? `, ${env.mpi}` : ''}.
       Results vary with hardware and system load.
     </p>
   )
@@ -47,14 +48,22 @@ export function RunResult({ res }) {
           {r.messages != null && <Stat label="Messages" value={r.messages} />}
         </div>
       )}
+      {res.program === 'loadbal' && r.threads && (
+        <div style={{ maxWidth: 640, marginBottom: 12 }}>
+          <ChipView busy={r.threads.map((t) => t.busy_ms)} scale={r.time_ms} unit=" ms"
+            tone={res.variant === 'dynamic' ? 'dynamic' : 'static'}
+            title={`Measured · ${res.variant} · tower height = busy share of ${fmt(r.time_ms, 2)} ms`}
+            note={r.threads.length > 8 ? `showing 8 of ${r.threads.length} threads` : `${r.threads.length} threads`} />
+        </div>
+      )}
       {r.threads && (
         <BarChart height={200} labels={r.threads.map((t) => `T${t.id}`)} yTitle="ms" stacked
           datasets={[
-            { label: 'Busy (ms)', data: r.threads.map((t) => t.busy_ms), color: '#4f46e5' },
-            ...(r.threads[0].idle_ms != null ? [{ label: 'Idle (ms)', data: r.threads.map((t) => t.idle_ms), color: '#cbd5e1' }] : []),
+            { label: 'Busy (ms)', data: r.threads.map((t) => t.busy_ms), color: 'accent' },
+            ...(r.threads[0].idle_ms != null ? [{ label: 'Idle (ms)', data: r.threads.map((t) => t.idle_ms), color: 'faint' }] : []),
           ]} />
       )}
-      {res.command && <div className="muted small mono">$ {res.command}</div>}
+      {res.command && <div className="run-cmd"><span className="muted">$ </span>{res.command}</div>}
       {(res.stdout || res.stderr) && <pre className="terminal">{res.stdout}{res.stderr ? '\n' + res.stderr : ''}</pre>}
       <EnvironmentNote env={res.environment} />
     </div>
@@ -174,17 +183,17 @@ export function BenchmarkPanel({ program: fixed, initialVariant }) {
           <div className="grid2">
             <div className="card flat"><h4>Speedup = T<sub>seq</sub> / T<sub>par</sub></h4>
               <LineChart labels={rows.map((r) => r.workers)} xTitle="Workers" yTitle="Speedup" datasets={[
-                { label: 'Measured speedup', data: rows.map((r) => r.speedup), color: '#4f46e5' },
-                { label: 'Ideal (linear)', data: rows.map((r) => r.workers), color: '#94a3b8', borderDash: [5, 5] },
+                { label: 'Measured speedup', data: rows.map((r) => r.speedup), color: 'accent' },
+                { label: 'Ideal (linear)', data: rows.map((r) => r.workers), color: 'muted', borderDash: [5, 5] },
               ]} /></div>
             <div className="card flat"><h4>Efficiency = Speedup / Workers</h4>
               <BarChart labels={rows.map((r) => r.workers)} xTitle="Workers" yTitle="Efficiency %" datasets={[
-                { label: 'Efficiency %', data: rows.map((r) => +(r.efficiency * 100).toFixed(1)), color: '#0891b2' },
+                { label: 'Efficiency %', data: rows.map((r) => +(r.efficiency * 100).toFixed(1)), color: 'c1' },
               ]} /></div>
           </div>
           <div className="card flat"><h4>Execution time</h4>
             <BarChart height={220} labels={['baseline', ...rows.map((r) => `${r.workers} workers`)]} yTitle="ms" datasets={[
-              { label: 'Median time (ms)', data: [out.baseline_ms, ...rows.map((r) => r.time_ms)], color: ['#94a3b8', ...rows.map(() => '#4f46e5')] },
+              { label: 'Median time (ms)', data: [out.baseline_ms, ...rows.map((r) => r.time_ms)], color: ['muted', ...rows.map(() => 'accent')] },
             ]} /></div>
           <EnvironmentNote env={out.environment} />
         </>

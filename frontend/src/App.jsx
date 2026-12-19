@@ -1,7 +1,10 @@
 import { Component, useEffect, useState } from 'react'
 import { BackendProvider, useBackend } from './components/backend'
-import { History } from './modules/performance'
-import { GROUPS, MODULES } from './modules'
+import Overview, { toolchainFacts } from './components/Overview'
+import { AboutPage, HistoryPage, ModulesPage } from './components/pages'
+import { Icon } from './components/ui'
+import { MODULES } from './modules'
+import { ThemeProvider, useTheme } from './theme'
 
 class ErrorBoundary extends Component {
   state = { err: null }
@@ -24,133 +27,107 @@ function useHashRoute() {
   return route
 }
 
-function BackendStatus({ compact }) {
+/** '' | 'modules' | 'modules/search' | 'm/<id>[/run|/code]' | 'history' | 'about' */
+function parseRoute(route) {
+  const [head, id, tab] = route.split('/')
+  if (head === 'm') {
+    const mod = MODULES.find((m) => m.id === id)
+    return { page: mod ? 'module' : 'missing', mod, mode: tab === 'run' ? 'exec' : tab === 'code' ? 'code' : 'sim' }
+  }
+  if (head === 'modules') return { page: 'modules', focus: id === 'search' }
+  if (head === 'history' || head === 'about') return { page: head }
+  return { page: route ? 'missing' : 'overview' }
+}
+
+function BackendPill() {
   const { health, error, loading, refresh } = useBackend()
-  if (error) return <button className="status bad" onClick={refresh} title={error}>● Backend offline — simulations only</button>
-  if (loading || !health) return <span className="status muted">checking backend…</span>
-  const ex = health.execution
-  const item = (ok, label) => <span className={'pill ' + (ok ? 'ok' : 'off')}>{ok ? '✔' : '✖'} {label}</span>
-  if (compact) return <span className="status ok" title={health.toolchain.platform}>● Backend online</span>
+  if (error) return <button className="status-pill bad" onClick={refresh} title={error}><span className="status-dot" />backend offline · retry</button>
+  if (loading || !health) return <span className="status-pill"><span className="status-dot" style={{ background: 'var(--muted)' }} />checking backend…</span>
+  const f = toolchainFacts(health)
+  const ready = health.execution?.native && health.execution?.mpi
   return (
-    <div className="status-card">
-      <div><b>Backend online</b> <span className="muted small">{health.toolchain.platform} · {health.toolchain.cpu_count} logical CPUs</span></div>
-      <div className="pills">{item(ex.native, 'C / Pthreads / OpenMP')}{item(ex.mpi, 'Open MPI')}</div>
-      {(!ex.native || !ex.mpi) && <p className="small muted">Missing toolchains: run the backend on Linux or WSL to enable Actual Execution Mode (see README).</p>}
-    </div>
+    <span className="status-pill" title={health.toolchain.platform}>
+      <span className={'status-dot' + (ready ? ' pulse' : '')} style={ready ? undefined : { background: 'var(--warn)' }} />
+      backend · {/wsl/i.test(health.toolchain.platform) ? 'wsl2' : (f?.platform || '').split(' ')[0].toLowerCase()} · {f?.cpus} cpu{ready ? '' : ' · toolchain missing'}
+    </span>
   )
 }
 
-function Sidebar({ route, open, onClose }) {
+const RAIL = [
+  ['overview', 'Overview', '#/', (r) => r.page === 'overview'],
+  ['modules', 'Modules', '#/modules', (r) => r.page === 'modules' || (r.page === 'module' && r.mod.id !== 'performance')],
+  ['speedup', 'Speedup', '#/m/performance', (r) => r.page === 'module' && r.mod.id === 'performance'],
+  ['history', 'History', '#/history', (r) => r.page === 'history'],
+  ['about', 'About', '#/about', (r) => r.page === 'about'],
+]
+
+function Shell() {
+  const route = useHashRoute()
+  const r = parseRoute(route)
+  const { theme, toggle } = useTheme()
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); window.location.hash = '#/modules/search' }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  let content, crumb
+  if (r.page === 'module') {
+    const C = r.mod.component
+    const idx = MODULES.indexOf(r.mod)
+    const prev = MODULES[idx - 1], next = MODULES[idx + 1]
+    crumb = `Modules / ${String(r.mod.num).padStart(2, '0')} ${r.mod.title}`
+    content = (
+      <>
+        <C key={r.mod.id + r.mode} mod={{ ...r.mod, initialMode: r.mode }} />
+        <nav className="pager" aria-label="Other modules">
+          {prev ? <a href={`#/m/${prev.id}`} className="btn">← {String(prev.num).padStart(2, '0')} {prev.title}</a> : <span />}
+          {next && <a href={`#/m/${next.id}`} className="btn">{String(next.num).padStart(2, '0')} {next.title} →</a>}
+        </nav>
+      </>
+    )
+  } else if (r.page === 'modules') { crumb = 'Modules'; content = <ModulesPage focus={r.focus} key={route} /> }
+  else if (r.page === 'history') { crumb = 'History'; content = <HistoryPage /> }
+  else if (r.page === 'about') { crumb = 'About'; content = <AboutPage /> }
+  else if (r.page === 'overview') { crumb = 'Control room'; content = <Overview /> }
+  else { crumb = 'Not found'; content = <div className="empty"><b>Page not found</b><a className="btn" href="#/">Back to the control room</a></div> }
+
   return (
-    <nav className={'sidebar ' + (open ? 'open' : '')} onClick={onClose}>
-      <a href="#/" className="brand"><img src="/favicon.svg" alt="" /> ParallelLab</a>
-      <a href="#/" className={route === '' ? 'active' : ''}>Dashboard</a>
-      {GROUPS.map((g) => (
-        <div key={g} className="nav-group">
-          <div className="nav-title">{g}</div>
-          {MODULES.filter((m) => m.group === g).map((m) => (
-            <a key={m.id} href={`#/m/${m.id}`} className={route === `m/${m.id}` ? 'active' : ''}>
-              <span className="num">{m.num}</span>{m.title}
+    <div className="app">
+      <header className="topbar">
+        <a href="#/" className="brand">
+          <span className="brand-mark"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h8M2 14h11" strokeWidth="2.4" strokeLinecap="round" /></svg></span>
+          <b>ParallelLab</b>
+        </a>
+        <span className="crumb" aria-hidden="true">/</span>
+        <span className="crumb">{crumb}</span>
+        <a href="#/modules/search" className="search-btn"><Icon name="search" size={16} /><span>Search modules and programs</span><kbd>Ctrl K</kbd></a>
+        <div className="top-actions">
+          <BackendPill />
+          <button className="btn" onClick={toggle} aria-pressed={theme === 'light'}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />{theme === 'dark' ? 'Projector mode' : 'Dark mode'}
+          </button>
+          <a className="btn primary" href="#/m/race/run"><Icon name="plus" size={15} />New run</a>
+        </div>
+      </header>
+      <div className="body">
+        <nav className="rail" aria-label="Main">
+          {RAIL.map(([icon, label, href, on]) => (
+            <a key={icon} href={href} className={on(r) ? 'active' : ''} aria-current={on(r) ? 'page' : undefined}>
+              <Icon name={icon} size={20} />{label}
             </a>
           ))}
-        </div>
-      ))}
-      <div className="nav-group">
-        <div className="nav-title">Results</div>
-        <a href="#/history" className={route === 'history' ? 'active' : ''}>Experiment history</a>
-      </div>
-    </nav>
-  )
-}
-
-function Dashboard() {
-  return (
-    <div className="dashboard">
-      <section className="hero">
-        <div>
-          <div className="eyebrow">Parallel and Distributed Computing</div>
-          <h1>ParallelLab</h1>
-          <p className="lead">Learn, visualize and experiment with parallel and distributed algorithms. Watch how work is divided between threads and processes, then run the real C/C++ programs with Pthreads, OpenMP and Open MPI and measure speedup and efficiency.</p>
-          <div className="hero-actions">
-            <a className="btn primary" href="#/m/seq-vs-par">Start with module 1</a>
-            <a className="btn" href="#/m/performance">Performance lab</a>
-          </div>
-        </div>
-        <BackendStatus />
-      </section>
-
-      <section className="modes">
-        <div className="card"><h3>Simulation Mode</h3><p>Controlled step-by-step animations of thread states, task allocation, message flow, buffer changes and synchronization events. Works entirely in the browser.</p></div>
-        <div className="card"><h3>Actual Execution Mode</h3><p>The FastAPI backend compiles and runs predefined C/C++ programs (Pthreads, OpenMP, Open MPI) with validated parameters, a timeout and resource limits, and returns the output and measured runtime.</p></div>
-      </section>
-
-      <section className="workflow card">
-        <h3>How to use a module</h3>
-        <ol>
-          <li>Select a topic</li><li>Read the explanation</li><li>Enter input or keep the sample</li>
-          <li>Choose Simulation or Actual Execution</li><li>Watch worker / process activity</li><li>Review correctness, runtime, speedup and efficiency</li>
-        </ol>
-      </section>
-
-      {GROUPS.map((g) => (
-        <section key={g}>
-          <h2 className="group-title">{g}</h2>
-          <div className="module-grid">
-            {MODULES.filter((m) => m.group === g).map((m) => (
-              <a key={m.id} href={`#/m/${m.id}`} className="module-card">
-                <span className="num">{m.num}</span>
-                <h3>{m.title}</h3>
-                <p>{m.summary}</p>
-                <div>{m.tech.map((t) => <span key={t} className="tag">{t}</span>)}</div>
-              </a>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-}
-
-function Main() {
-  const route = useHashRoute()
-  const [menu, setMenu] = useState(false)
-  let content
-  if (route.startsWith('m/')) {
-    const mod = MODULES.find((m) => `m/${m.id}` === route)
-    if (mod) {
-      const C = mod.component
-      const idx = MODULES.indexOf(mod)
-      const prev = MODULES[idx - 1], next = MODULES[idx + 1]
-      content = (
-        <>
-          <C key={mod.id} mod={mod} />
-          <div className="pager">
-            {prev ? <a href={`#/m/${prev.id}`} className="btn">← {prev.num}. {prev.title}</a> : <span />}
-            {next && <a href={`#/m/${next.id}`} className="btn">{next.num}. {next.title} →</a>}
-          </div>
-        </>
-      )
-    } else content = <p>Module not found. <a href="#/">Back to dashboard</a></p>
-  } else if (route === 'history') {
-    content = <article className="module"><header className="module-head"><h1>Experiment history</h1><p className="lead">Every Actual Execution run and benchmark is stored in SQLite on the backend.</p></header><section className="card"><History /></section></article>
-  } else content = <Dashboard />
-
-  return (
-    <div className="layout">
-      <Sidebar route={route} open={menu} onClose={() => setMenu(false)} />
-      <div className="main">
-        <header className="topbar">
-          <button className="btn icon menu-btn" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
-          <span className="muted small">Online Parallel Algorithm Simulator</span>
-          <BackendStatus compact />
-        </header>
+        </nav>
         <main className="content"><ErrorBoundary route={route}>{content}</ErrorBoundary></main>
-        <footer className="footer muted small">ParallelLab · React + FastAPI + C/C++ (Pthreads, OpenMP, Open MPI) · Measured results depend on hardware, compiler and system load.</footer>
       </div>
+      <footer className="footer">ParallelLab · React + FastAPI + C (Pthreads, OpenMP, Open MPI) · Measured results depend on hardware, compiler and system load.</footer>
     </div>
   )
 }
 
 export default function App() {
-  return <BackendProvider><Main /></BackendProvider>
+  return <ThemeProvider><BackendProvider><Shell /></BackendProvider></ThemeProvider>
 }

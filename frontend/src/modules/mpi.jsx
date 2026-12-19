@@ -39,11 +39,11 @@ export function RankDiagram({ ranks, messages = [], ring = false, height = 320, 
       <defs>
         {['m', 'w'].map((c) => (
           <marker key={c} id={`ah-${c}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" fill={c === 'w' ? '#dc2626' : '#475569'} />
+            <path d="M0,0 L10,5 L0,10 z" className={'arrow-head' + (c === 'w' ? ' wait' : '')} />
           </marker>
         ))}
       </defs>
-      {waitFor.map((m, k) => arrow({ ...m, color: '#dc2626', kind: 'wait', curve: 30 }, 'w' + k, 'w'))}
+      {waitFor.map((m, k) => arrow({ ...m, color: 'var(--bad)', kind: 'wait', curve: 30 }, 'w' + k, 'w'))}
       {messages.map((m, k) => arrow(m, k, 'm'))}
       {ranks.map((r, i) => (
         <g key={i} transform={`translate(${pos[i].x},${pos[i].y})`} className={'rank ' + (r.state || '')}>

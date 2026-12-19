@@ -4,7 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <title>ParallelLab - Parallel Algorithm Simulator</title>
+    <script>
+      // Apply the saved theme before React loads, so the page does not flash.
+      try { document.documentElement.dataset.theme = localStorage.getItem('parallellab-theme') === 'light' ? 'light' : 'dark' } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
